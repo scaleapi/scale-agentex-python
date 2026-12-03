@@ -1,5 +1,67 @@
 # Changelog
 
+## [0.28.8](https://github.com/scaleapi/scale-agentex-python/compare/agentex-sdk-v0.28.7...agentex-sdk-v0.28.8) (2026-11-13)
+
+
+### Chores
+
+* **agentex-sdk:** Synchronize agentex versions
+
+## [0.28.7](https://github.com/scaleapi/scale-agentex-python/compare/agentex-sdk-v0.28.6...agentex-sdk-v0.28.7) (2026-11-09)
+
+
+### Bug Fixes
+
+* **deps:** allow temporalio 1.35 and openai-agents 0.20 ([#567](https://github.com/scaleapi/scale-agentex-python/issues/567)) ([d36969a](https://github.com/scaleapi/scale-agentex-python/commit/d36969a0fe2c5649d861f6dc3fe6a5519d737e78))
+
+## [0.28.6](https://github.com/scaleapi/scale-agentex-python/compare/agentex-sdk-v0.28.5...agentex-sdk-v0.28.6) (2026-11-02)
+
+
+### Features
+
+* **temporal:** add workload identity authentication ([#562](https://github.com/scaleapi/scale-agentex-python/issues/562)) ([02e58d0](https://github.com/scaleapi/scale-agentex-python/commit/02e58d073c329e8afb1eb8fc13a7153bcd345608))
+
+## [0.28.5](https://github.com/scaleapi/scale-agentex-python/compare/agentex-sdk-v0.28.4...agentex-sdk-v0.28.5) (2026-10-30)
+
+
+### Bug Fixes
+
+* **deps:** cap temporalio below 1.35 ([#556](https://github.com/scaleapi/scale-agentex-python/issues/556)) ([4cb3032](https://github.com/scaleapi/scale-agentex-python/commit/4cb3032301418af0cd7c2d45ce073d0985cfc241))
+
+## [0.28.4](https://github.com/scaleapi/scale-agentex-python/compare/agentex-sdk-v0.28.3...agentex-sdk-v0.28.4) (2026-10-16)
+
+
+### Chores
+
+* **agentex-sdk:** Synchronize agentex versions
+
+## [0.28.3](https://github.com/scaleapi/scale-agentex-python/compare/agentex-sdk-v0.28.2...agentex-sdk-v0.28.3) (2026-10-16)
+
+
+### Chores
+
+* **agentex-sdk:** Synchronize agentex versions
+
+## [0.28.2](https://github.com/scaleapi/scale-agentex-python/compare/agentex-sdk-v0.28.1...agentex-sdk-v0.28.2) (2026-09-29)
+
+
+### Bug Fixes
+
+* **stlc:** restore the custom-code tree a stale seal anchor reverted ([73ea73e](https://github.com/scaleapi/scale-agentex-python/commit/73ea73eab019f2121a15dc595fc5b0a155fbfafa))
+
+
+### Chores
+
+* **stlc:** back-sync the 0.28.1 release from production ([9ae1fa1](https://github.com/scaleapi/scale-agentex-python/commit/9ae1fa12fefdcaaf0f2c455cc23e2579858fb2ee))
+
+## 0.28.1 (2026-09-22)
+
+Full Changelog: [agentex-sdk-v0.28.0...agentex-sdk-v0.28.1](https://github.com/scaleapi/scale-agentex-python/compare/agentex-sdk-v0.28.0...agentex-sdk-v0.28.1)
+
+### Chores
+
+* **agentex-sdk:** Synchronize agentex versions
+
 ## 0.28.0 (2026-09-18)
 
 Full Changelog: [agentex-sdk-v0.27.0...agentex-sdk-v0.28.0](https://github.com/scaleapi/scale-agentex-python/compare/agentex-sdk-v0.27.0...agentex-sdk-v0.28.0)

@@ -13,14 +13,24 @@ from agentex.lib.sdk.state_machine.state_workflow import StateWorkflow
 
 logger = make_logger(__name__)
 
+
+def _websearch_env():
+    """Env for the web search MCP server: the OpenAI key, plus OPENAI_BASE_URL when set (for a gateway)."""
+    env = {"OPENAI_API_KEY": os.environ.get("OPENAI_API_KEY", "")}
+    if os.environ.get("OPENAI_BASE_URL"):
+        env["OPENAI_BASE_URL"] = os.environ["OPENAI_BASE_URL"]
+    return env
+
+
 # These reference MCP servers still import the mcp 1.x API (``McpError``), which
 # mcp 2.0.0 renamed to ``MCPError``. uvx gives each server its own isolated env and
 # resolves ``mcp`` unpinned there, ignoring the version this project pins, so without
 # this constraint every server dies at import and the agent silently makes zero tool
 # calls. Drop the pin once the servers support mcp 2.x.
-_MCP_PIN = ["--with", "mcp<2"]
-# mcp 1.13.1, pinned by openai-websearch-mcp, imports a pydantic internal that 2.14 removed.
-_WEBSEARCH_PIN = ["--with", "pydantic<2.14"]
+# pydantic is capped for the same reason: openai-websearch-mcp pins mcp 1.13.1,
+# which imports a private pydantic helper that pydantic 2.14 removed. Drop the
+# cap once that server allows a newer mcp.
+_MCP_PIN = ["--with", "mcp<2", "--with", "pydantic<2.14"]
 
 MCP_SERVERS = [
     StdioServerParameters(
@@ -29,10 +39,8 @@ MCP_SERVERS = [
     ),
     StdioServerParameters(
         command="uvx",
-        args=[*_MCP_PIN, *_WEBSEARCH_PIN, "openai-websearch-mcp"],
-        env={
-            "OPENAI_API_KEY": os.environ.get("OPENAI_API_KEY", "")
-        }
+        args=[*_MCP_PIN, "openai-websearch-mcp"],
+        env=_websearch_env(),
     ),
     StdioServerParameters(
         command="uvx",

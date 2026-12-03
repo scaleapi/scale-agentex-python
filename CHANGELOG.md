@@ -12,6 +12,94 @@
 
 * **tracing:** emit OTel metrics for async span queue depth, batch drain, and SGP export success/failure (HTTP status labels). Disable SDK-side recording with ``AGENTEX_TRACING_METRICS=0``.
 
+## [0.28.8](https://github.com/scaleapi/scale-agentex-python/compare/agentex-client-v0.28.7...agentex-client-v0.28.8) (2026-11-13)
+
+
+### Bug Fixes
+
+* **temporal:** connect to the namespace in TEMPORAL_NAMESPACE ([#570](https://github.com/scaleapi/scale-agentex-python/issues/570)) ([d843a1f](https://github.com/scaleapi/scale-agentex-python/commit/d843a1fe47b3c471a5a4ea5ce1aa4d719a44704f))
+
+## [0.28.7](https://github.com/scaleapi/scale-agentex-python/compare/agentex-client-v0.28.6...agentex-client-v0.28.7) (2026-11-09)
+
+
+### Bug Fixes
+
+* **deps:** allow temporalio 1.35 and openai-agents 0.20 ([#567](https://github.com/scaleapi/scale-agentex-python/issues/567)) ([d36969a](https://github.com/scaleapi/scale-agentex-python/commit/d36969a0fe2c5649d861f6dc3fe6a5519d737e78))
+
+
+### Chores
+
+* **release:** remove the 0.28.6 release pin ([#564](https://github.com/scaleapi/scale-agentex-python/issues/564)) ([e866df1](https://github.com/scaleapi/scale-agentex-python/commit/e866df19e8a5c192b45b29bffbb2cf1a74a10089))
+
+## [0.28.6](https://github.com/scaleapi/scale-agentex-python/compare/agentex-client-v0.28.5...agentex-client-v0.28.6) (2026-11-02)
+
+
+### Features
+
+* **temporal:** add workload identity authentication ([#562](https://github.com/scaleapi/scale-agentex-python/issues/562)) ([02e58d0](https://github.com/scaleapi/scale-agentex-python/commit/02e58d073c329e8afb1eb8fc13a7153bcd345608))
+
+
+### Chores
+
+* **release:** keep uv.lock in sync with release versions ([#558](https://github.com/scaleapi/scale-agentex-python/issues/558)) ([9ef0707](https://github.com/scaleapi/scale-agentex-python/commit/9ef070741ff6f6e3e8cbb160fb9b63d4c9bb6d9d))
+* **release:** release the next version as 0.28.6 ([#563](https://github.com/scaleapi/scale-agentex-python/issues/563)) ([dc96249](https://github.com/scaleapi/scale-agentex-python/commit/dc962496bfad8d796144a94d9631066c99840cf2))
+
+## [0.28.5](https://github.com/scaleapi/scale-agentex-python/compare/agentex-client-v0.28.4...agentex-client-v0.28.5) (2026-10-30)
+
+
+### Bug Fixes
+
+* **deps:** cap temporalio below 1.35 ([#556](https://github.com/scaleapi/scale-agentex-python/issues/556)) ([4cb3032](https://github.com/scaleapi/scale-agentex-python/commit/4cb3032301418af0cd7c2d45ce073d0985cfc241))
+
+## [0.28.4](https://github.com/scaleapi/scale-agentex-python/compare/agentex-client-v0.28.3...agentex-client-v0.28.4) (2026-10-16)
+
+
+### Bug Fixes
+
+* **cli:** deploy agents with agentex-agent chart 0.6.0 by default ([#551](https://github.com/scaleapi/scale-agentex-python/issues/551)) ([9f4cb25](https://github.com/scaleapi/scale-agentex-python/commit/9f4cb25b40e71b3f5fee4005e2b47355952c89ce))
+
+## [0.28.3](https://github.com/scaleapi/scale-agentex-python/compare/agentex-client-v0.28.2...agentex-client-v0.28.3) (2026-10-16)
+
+
+### Bug Fixes
+
+* **release:** stop marking python releases as prereleases ([f9cf386](https://github.com/scaleapi/scale-agentex-python/commit/f9cf386c9659b5cb5a0fa441602465ed15c3c6bf))
+* **release:** stop marking python releases as prereleases ([e01f94b](https://github.com/scaleapi/scale-agentex-python/commit/e01f94b5bb8dc9f9da1bc662d1e587a31b170e8f))
+* **tutorials:** repair five tutorials that fail with a real model ([#546](https://github.com/scaleapi/scale-agentex-python/issues/546)) ([85b0342](https://github.com/scaleapi/scale-agentex-python/commit/85b03420a232ce71e92f66dd01dc64ef2e2b5a04))
+* **tutorials:** retry flaky PyPI fetches in pydantic_ai images ([#547](https://github.com/scaleapi/scale-agentex-python/issues/547)) ([3ae74c4](https://github.com/scaleapi/scale-agentex-python/commit/3ae74c4fb575b8d69cba02bfb1a7c55bc279b736))
+* **workers:** improve startup configuration compatibility ([#549](https://github.com/scaleapi/scale-agentex-python/issues/549)) ([1a0a4b0](https://github.com/scaleapi/scale-agentex-python/commit/1a0a4b0b38dd97bffd1039383e8a3190f7af0843))
+
+
+### Build System
+
+* **pyproject:** keep the generated package description ([6d68f3a](https://github.com/scaleapi/scale-agentex-python/commit/6d68f3a45f21a2bd9445ead918b0479436b89ee3))
+* **pyproject:** keep the generated package description ([6c388bf](https://github.com/scaleapi/scale-agentex-python/commit/6c388bfe4673f51611dc5ad0288a1797c2bbbf14))
+
+## [0.28.2](https://github.com/scaleapi/scale-agentex-python/compare/agentex-client-v0.28.1...agentex-client-v0.28.2) (2026-09-29)
+
+
+### Bug Fixes
+
+* align the base-URL test with this trunk, and stop Bandit failing on reporting ([bc1a463](https://github.com/scaleapi/scale-agentex-python/commit/bc1a4636a572699f6ee582c7f5ec4a9678f71b5c))
+* **ci:** fetch the Bandit scan's PR head by SHA so fork PRs are scanned ([a71d304](https://github.com/scaleapi/scale-agentex-python/commit/a71d30494919b45ec31768592b72857054e13e8e))
+* **ci:** fetch the Bandit scan's PR head by SHA so fork PRs are scanned ([8d64a73](https://github.com/scaleapi/scale-agentex-python/commit/8d64a739e25d5eaf0d4781e8adb0759fd01379bf))
+* **ci:** pin the tutorial agents to the local server explicitly ([74394c5](https://github.com/scaleapi/scale-agentex-python/commit/74394c54533bbd41a305a6c81eb08800a2d94799))
+* **stlc:** restore the custom-code tree a stale seal anchor reverted ([73ea73e](https://github.com/scaleapi/scale-agentex-python/commit/73ea73eab019f2121a15dc595fc5b0a155fbfafa))
+
+
+### Chores
+
+* **release:** point release-please config at the stock schema ([90387d2](https://github.com/scaleapi/scale-agentex-python/commit/90387d275ba419ce5d8a2ccbfbda455c80a4708d))
+* **stlc:** back-sync the 0.28.1 release from production ([9ae1fa1](https://github.com/scaleapi/scale-agentex-python/commit/9ae1fa12fefdcaaf0f2c455cc23e2579858fb2ee))
+
+## 0.28.1 (2026-09-22)
+
+Full Changelog: [agentex-client-v0.28.0...agentex-client-v0.28.1](https://github.com/scaleapi/scale-agentex-python/compare/agentex-client-v0.28.0...agentex-client-v0.28.1)
+
+### Bug Fixes
+
+* **acp:** await task/create instead of backgrounding it ([#519](https://github.com/scaleapi/scale-agentex-python/issues/519)) ([18926e8](https://github.com/scaleapi/scale-agentex-python/commit/18926e824518d9ecd417856f5398ad2bfa64869f))
+
 ## 0.28.0 (2026-09-18)
 
 Full Changelog: [agentex-client-v0.27.0...agentex-client-v0.28.0](https://github.com/scaleapi/scale-agentex-python/compare/agentex-client-v0.27.0...agentex-client-v0.28.0)

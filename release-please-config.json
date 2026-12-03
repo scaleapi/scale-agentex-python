@@ -3,11 +3,23 @@
     ".": {
       "component": "agentex-client",
       "extra-files": [
-        "src/agentex/_version.py"
+        "src/agentex/_version.py",
+        {
+          "type": "toml",
+          "path": "uv.lock",
+          "jsonpath": "$.package[?(@.name=='agentex-client' || @.name.value=='agentex-client')].version"
+        }
       ]
     },
     "adk": {
-      "component": "agentex-sdk"
+      "component": "agentex-sdk",
+      "extra-files": [
+        {
+          "type": "toml",
+          "path": "/uv.lock",
+          "jsonpath": "$.package[?(@.name=='agentex-sdk' || @.name.value=='agentex-sdk')].version"
+        }
+      ]
     }
   },
   "plugins": [
@@ -20,11 +32,9 @@
       ]
     }
   ],
-  "$schema": "https://raw.githubusercontent.com/stainless-api/release-please/main/schemas/config.json",
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "include-v-in-tag": true,
   "include-component-in-tag": true,
-  "versioning": "prerelease",
-  "prerelease": true,
   "bump-minor-pre-major": true,
   "bump-patch-for-minor-pre-major": false,
   "pull-request-header": "Automated Release PR",

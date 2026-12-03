@@ -48,16 +48,26 @@ class StateModel(BaseModel):
     turn_number: int
 
 
+def _websearch_env():
+    """Env for the web search MCP server: the OpenAI key, plus OPENAI_BASE_URL when set (for a gateway)."""
+    env = {"OPENAI_API_KEY": os.environ.get("OPENAI_API_KEY", "")}
+    if os.environ.get("OPENAI_BASE_URL"):
+        env["OPENAI_BASE_URL"] = os.environ["OPENAI_BASE_URL"]
+    return env
+
+
 MCP_SERVERS = [
     StdioServerParameters(
         command="npx",
         args=["-y", "@modelcontextprotocol/server-sequential-thinking"],
     ),
     StdioServerParameters(
+        # openai-websearch-mcp pins mcp 1.13.1, which imports a private
+        # pydantic helper that pydantic 2.14 removed; uvx resolves pydantic
+        # unpinned, so cap it until the server allows a newer mcp.
         command="uvx",
-        # mcp 1.13.1, pinned by openai-websearch-mcp, imports a pydantic internal that 2.14 removed.
         args=["--with", "pydantic<2.14", "openai-websearch-mcp"],
-        env={"OPENAI_API_KEY": os.environ.get("OPENAI_API_KEY", "")},
+        env=_websearch_env(),
     ),
 ]
 
@@ -234,6 +244,8 @@ async def run_openai_agent_with_custom_streaming(
             agent = Agent(
                 name=agent_name,
                 instructions=agent_instructions,
+                # Pin the model: openai-agents' implicit default changes between releases.
+                model="gpt-4.1",
                 mcp_servers=servers,
             )
 
