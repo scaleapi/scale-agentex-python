@@ -15,12 +15,13 @@ from contextlib import ExitStack
 from unittest.mock import Mock, AsyncMock, patch
 
 import pytest
-from temporalio.worker import StartActivityInput, StartChildWorkflowInput, StartLocalActivityInput
+from temporalio.worker import HandleSignalInput, StartActivityInput, StartChildWorkflowInput, StartLocalActivityInput
 
 from agentex.types.span import Span
 from agentex.types.task import Task
 from agentex.types.agent import Agent
-from agentex.protocol.acp import RPCMethod, CreateTaskParams, SendMessageParams
+from agentex.types.event import Event
+from agentex.protocol.acp import RPCMethod, SendEventParams, CreateTaskParams, SendMessageParams
 from agentex.lib.core.tracing import sgp_evals, sgp_evals_interceptor as interceptor
 from agentex.lib.types.tracing import SGPTracingProcessorConfig
 from agentex.lib.core.tracing.trace import Trace, AsyncTrace
@@ -342,7 +343,9 @@ class TestAcpServer:
             return None
 
         task = Task(id="task-1", status="RUNNING", task_metadata=EVAL_METADATA)
-        params = SendMessageParams(agent=_agent(), task=task, content=TextContent(author="user", content="hi"), stream=False)
+        params = SendMessageParams(
+            agent=_agent(), task=task, content=TextContent(author="user", content="hi"), stream=False
+        )
         await self._dispatch(acp, RPCMethod.MESSAGE_SEND, params)
 
         assert seen == [EXPECTED_ATTRS]
@@ -375,9 +378,7 @@ class TestTemporal:
         client = Mock()
         client.start_workflow = AsyncMock(return_value="task-1")
         service = TemporalTaskService(temporal_client=client, env_vars=_env_vars())
-        await service.submit_task(
-            agent=_agent(), task=Task(id="task-1", task_metadata=task_metadata), params=None
-        )
+        await service.submit_task(agent=_agent(), task=Task(id="task-1", task_metadata=task_metadata), params=None)
         return client.start_workflow.await_args.kwargs
 
     async def test_eval_task_workflow_starts_with_attrs_in_memo(self) -> None:
@@ -489,13 +490,53 @@ class TestTemporal:
 
         assert _sgp_metadata(span) == EXPECTED_ATTRS
 
+    async def _signal(
+        self, task_metadata: Any, memo: dict[str, Any], replaying_old_history: bool = False, as_dict: bool = False
+    ) -> Mock:
+        task = Task(id="task-1", task_metadata=task_metadata)
+        event = Event(id="e1", agent_id="a1", task_id="task-1", sequence_id=1)
+        params: Any = SendEventParams(agent=_agent(), task=task, event=event)
+        if as_dict:
+            params = params.model_dump()
+        inbound_next = Mock()
+        inbound_next.handle_signal = AsyncMock()
+        upsert = Mock()
+        with _in_workflow(memo) as stack:
+            stack.enter_context(patch.object(interceptor.workflow, "patched", return_value=not replaying_old_history))
+            stack.enter_context(patch.object(interceptor.workflow, "upsert_memo", upsert))
+            signal = HandleSignalInput(signal="receive_event", args=[params], headers={})
+            await interceptor._WorkflowInbound(inbound_next).handle_signal(signal)
+        inbound_next.handle_signal.assert_awaited_once()
+        return upsert
+
+    async def test_event_with_new_eval_ids_rewrites_the_memo(self) -> None:
+        upsert = await self._signal({**EVAL_METADATA, "row_id": "row-8"}, {sgp_evals.MEMO_KEY: EXPECTED_ATTRS})
+        upsert.assert_called_once_with({sgp_evals.MEMO_KEY: {**EXPECTED_ATTRS, "sgp_evals_row_id": "row-8"}})
+
+    async def test_event_that_drops_the_eval_marker_removes_the_memo_entry(self) -> None:
+        upsert = await self._signal({"team": "x"}, {sgp_evals.MEMO_KEY: EXPECTED_ATTRS}, as_dict=True)
+        upsert.assert_called_once_with({sgp_evals.MEMO_KEY: None})
+
+    async def test_event_with_unchanged_ids_leaves_the_memo_alone(self) -> None:
+        assert not (await self._signal(EVAL_METADATA, {sgp_evals.MEMO_KEY: EXPECTED_ATTRS})).called
+        assert not (await self._signal({"team": "x"}, {})).called
+
+    async def test_history_recorded_before_the_refresh_replays_without_it(self) -> None:
+        upsert = await self._signal({"team": "x"}, {sgp_evals.MEMO_KEY: EXPECTED_ATTRS}, replaying_old_history=True)
+        assert not upsert.called
+
     async def test_worker_runs_with_the_interceptor_ahead_of_agent_interceptors(self) -> None:
         agent_interceptor = interceptor.SGPEvalsInterceptor()
         module = "agentex.lib.core.temporal.workers.worker"
         with ExitStack() as stack:
             stack.enter_context(patch(f"{module}.EnvironmentVariables"))
             stack.enter_context(patch(f"{module}.init_sgp_obs"))
-            for name in ("shutdown_sgp_obs", "shutdown_default_span_queue", "shutdown_sync_tracing_processors", "get_temporal_client"):
+            for name in (
+                "shutdown_sgp_obs",
+                "shutdown_default_span_queue",
+                "shutdown_sync_tracing_processors",
+                "get_temporal_client",
+            ):
                 stack.enter_context(patch(f"{module}.{name}", new=AsyncMock()))
             worker_cls = stack.enter_context(patch(f"{module}.Worker"))
             worker_cls.return_value.run = AsyncMock()

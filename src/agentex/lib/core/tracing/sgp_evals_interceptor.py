@@ -5,6 +5,7 @@ server's task. The ACP server puts the attrs in the workflow memo, the outbound
 interceptor copies them onto each activity's headers, and the activity
 interceptor registers them for the task so the SGP processor can stamp spans.
 A child workflow gets the attrs and the task id in its own memo, since it inherits neither.
+An event or interrupt signal whose task metadata changed rewrites the memo entry.
 Non-eval workflows have no memo entry and get no header.
 """
 
@@ -15,6 +16,7 @@ from typing import Any, override
 from temporalio import activity, workflow
 from temporalio.worker import (
     Interceptor,
+    HandleSignalInput,
     StartActivityInput,
     ExecuteActivityInput,
     StartChildWorkflowInput,
@@ -26,13 +28,22 @@ from temporalio.worker import (
 from temporalio.converter import default
 
 from agentex.lib.utils.logging import make_logger
-from agentex.lib.core.tracing.sgp_evals import MEMO_KEY, unregister_task, register_workflow_task
+from agentex.lib.core.tracing.sgp_evals import (
+    MEMO_KEY,
+    unregister_task,
+    register_workflow_task,
+    span_attrs_from_task_metadata,
+)
+from agentex.lib.core.temporal.types.workflow import SignalName
 
 logger = make_logger(__name__)
 
 ATTRS_HEADER = "sgp-evals-span-attrs"
 TASK_ID_HEADER = "sgp-evals-task-id"
 TASK_ID_MEMO_KEY = "sgp_evals_task_id"
+# Histories recorded before memo refresh existed replay without the upsert.
+MEMO_REFRESH_PATCH = "sgp-evals-memo-refresh"
+_TASK_SIGNALS = frozenset({SignalName.RECEIVE_EVENT.value, SignalName.INTERRUPT_TURN.value})
 _converter = default().payload_converter
 
 
@@ -51,6 +62,12 @@ class _WorkflowInbound(WorkflowInboundInterceptor):
     def init(self, outbound: WorkflowOutboundInterceptor) -> None:
         super().init(_WorkflowOutbound(outbound))
 
+    @override
+    async def handle_signal(self, input: HandleSignalInput) -> None:
+        if input.signal in _TASK_SIGNALS:
+            _refresh_memo_attrs(input.args)
+        return await super().handle_signal(input)
+
 
 def _memo_attrs() -> dict[str, Any] | None:
     attrs = workflow.memo_value(MEMO_KEY, default=None)
@@ -60,6 +77,29 @@ def _memo_attrs() -> dict[str, Any] | None:
 def _task_id() -> str:
     # The workflow id is the task id (see TemporalTaskService.submit_task), except in a child workflow.
     return workflow.memo_value(TASK_ID_MEMO_KEY, default=None) or workflow.info().workflow_id
+
+
+def _signal_task(args: Any) -> tuple[Any, Any] | None:
+    """The (id, task_metadata) of the task a signal carries, as a model or a dict."""
+    params = args[0] if args else None
+    task = params.get("task") if isinstance(params, dict) else getattr(params, "task", None)
+    if isinstance(task, dict):
+        return task.get("id"), task.get("task_metadata")
+    return (task.id, task.task_metadata) if task is not None else None
+
+
+def _refresh_memo_attrs(args: Any) -> None:
+    """Point later activities at the ids the task now has, as the ACP server does for its own process."""
+    try:
+        task = _signal_task(args)
+    except Exception:
+        logger.warning("failed to read the task from an sgp evals signal", exc_info=True)
+        return
+    if task is None or task[0] != workflow.info().workflow_id:
+        return
+    attrs = span_attrs_from_task_metadata(task[1])
+    if attrs != _memo_attrs() and workflow.patched(MEMO_REFRESH_PATCH):
+        workflow.upsert_memo({MEMO_KEY: attrs})
 
 
 def _add_attrs_header(input: StartActivityInput | StartLocalActivityInput) -> None:
