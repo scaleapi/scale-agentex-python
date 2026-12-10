@@ -25,6 +25,7 @@ __all__ = (
     "attrs_for_span",
     "enable_capture",
     "capture_for_span",
+    "pin_span",
     "release_span",
 )
 
@@ -114,11 +115,23 @@ def capture_for_span(span: Span) -> None:
     if not _capture_enabled:
         return
     with _lock:
-        attrs = _lookup(span)
-        store: OrderedDict[str, Any] = _attrs_by_span if attrs else _plain_spans
-        store[span.id] = attrs or None
-        while len(store) > _MAX_TASKS:
-            store.popitem(last=False)
+        _pin(span.id, _lookup(span))
+
+
+def pin_span(span_id: str, attrs: dict[str, Any]) -> None:
+    """Pin the attrs a span started with on another worker, empty for a span that started with none."""
+    if not _capture_enabled:
+        return
+    with _lock:
+        _pin(span_id, attrs)
+
+
+def _pin(span_id: str, attrs: dict[str, Any]) -> None:
+    store: OrderedDict[str, Any] = _attrs_by_span if attrs else _plain_spans
+    (_plain_spans if attrs else _attrs_by_span).pop(span_id, None)
+    store[span_id] = dict(attrs) if attrs else None
+    while len(store) > _MAX_TASKS:
+        store.popitem(last=False)
 
 
 def release_span(span_id: str) -> None:

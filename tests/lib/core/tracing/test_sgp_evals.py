@@ -35,6 +35,7 @@ from agentex.lib.core.tracing.processors.sgp_tracing_processor import (
     SGPAsyncTracingProcessor,
     _sgp_metadata,
 )
+from agentex.lib.core.temporal.activities.adk.tracing_activities import EndSpanParams, TracingActivityName
 
 EVAL_METADATA = {
     "sgp_evals": "generation-unit",
@@ -395,7 +396,7 @@ class TestTemporal:
         next_outbound = Mock()
         next_outbound.start_activity = lambda input: sent.update(headers=input.headers)
         outbound = interceptor._WorkflowOutbound(next_outbound)
-        start_input = Mock(spec=StartActivityInput, headers={})
+        start_input = Mock(spec=StartActivityInput, headers={}, activity="work", args=[])
 
         with _in_workflow({sgp_evals.MEMO_KEY: EXPECTED_ATTRS}):
             outbound.start_activity(start_input)
@@ -417,7 +418,7 @@ class TestTemporal:
         sent: dict[str, Any] = {}
         next_outbound = Mock()
         next_outbound.start_activity = lambda input: sent.update(headers=input.headers)
-        start_input = Mock(spec=StartActivityInput, headers={})
+        start_input = Mock(spec=StartActivityInput, headers={}, activity="work", args=[])
 
         with _in_workflow({}):
             interceptor._WorkflowOutbound(next_outbound).start_activity(start_input)
@@ -428,7 +429,7 @@ class TestTemporal:
         sent: dict[str, Any] = {}
         next_outbound = Mock()
         next_outbound.start_local_activity = lambda input: sent.update(headers=input.headers)
-        start_input = Mock(spec=StartLocalActivityInput, headers={})
+        start_input = Mock(spec=StartLocalActivityInput, headers={}, activity="work", args=[])
 
         with _in_workflow({sgp_evals.MEMO_KEY: EXPECTED_ATTRS}):
             interceptor._WorkflowOutbound(next_outbound).start_local_activity(start_input)
@@ -468,7 +469,9 @@ class TestTemporal:
         child_memo = {sgp_evals.MEMO_KEY: EXPECTED_ATTRS, interceptor.TASK_ID_MEMO_KEY: "task-1"}
 
         with _in_workflow(child_memo, workflow_id="child-wf"):
-            interceptor._WorkflowOutbound(next_outbound).start_activity(Mock(spec=StartActivityInput, headers={}))
+            interceptor._WorkflowOutbound(next_outbound).start_activity(
+                Mock(spec=StartActivityInput, headers={}, activity="work", args=[])
+            )
         await _run_activity(sent["headers"], workflow_id="child-wf")
 
         assert sgp_evals.attrs_for_span(_span(trace_id="task-1")) == EXPECTED_ATTRS
@@ -489,6 +492,62 @@ class TestTemporal:
         await _run_activity(headers, workflow_id="task-1")
 
         assert _sgp_metadata(span) == EXPECTED_ATTRS
+
+    def _span_activities(self, memos: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], Any]:
+        """Run start-span then end-span through one workflow's outbound, with the memo each saw."""
+        import asyncio
+
+        sent: list[dict[str, Any]] = []
+        span = _span(data={})
+
+        def start(input: Any) -> Any:
+            sent.append(input.headers)
+            done: asyncio.Future[Any] = asyncio.get_event_loop().create_future()
+            done.set_result(span.model_dump(mode="json"))
+            return done
+
+        next_outbound = Mock()
+        next_outbound.start_activity = start
+        outbound = interceptor._WorkflowOutbound(next_outbound)
+        start_memo, end_memo = memos
+        with _in_workflow(start_memo):
+            handle = outbound.start_activity(Mock(spec=StartActivityInput, headers={}, activity="start-span", args=[]))
+        outbound._record_span_start(handle, start_memo.get(sgp_evals.MEMO_KEY) or None)
+        end_params = EndSpanParams(trace_id="task-1", span=span)
+        with _in_workflow(end_memo):
+            outbound.start_activity(Mock(spec=StartActivityInput, headers={}, activity="end-span", args=[end_params]))
+        return sent, span
+
+    async def test_span_ending_on_another_worker_keeps_its_start_ids_after_the_memo_changes(self) -> None:
+        new_attrs = {**EXPECTED_ATTRS, "sgp_evals_row_id": "row-8"}
+        sent, span = self._span_activities([{sgp_evals.MEMO_KEY: EXPECTED_ATTRS}, {sgp_evals.MEMO_KEY: new_attrs}])
+
+        await _run_activity(sent[1], workflow_id="task-1")
+
+        assert _sgp_metadata(span) == EXPECTED_ATTRS
+        assert sgp_evals.attrs_for_span(_span(trace_id="task-1")) == new_attrs
+
+    async def test_span_ending_on_another_worker_keeps_its_ids_after_the_marker_is_dropped(self) -> None:
+        sent, span = self._span_activities([{sgp_evals.MEMO_KEY: EXPECTED_ATTRS}, {}])
+
+        await _run_activity(sent[1], workflow_id="task-1")
+
+        assert _sgp_metadata(span) == EXPECTED_ATTRS
+
+    async def test_plain_span_ending_on_another_worker_stays_plain_after_the_task_becomes_an_eval(self) -> None:
+        sent, span = self._span_activities([{}, {sgp_evals.MEMO_KEY: EXPECTED_ATTRS}])
+
+        await _run_activity(sent[1], workflow_id="task-1")
+
+        assert _sgp_metadata(span) == {}
+
+    def test_plain_workflow_spans_get_no_header(self) -> None:
+        sent, _ = self._span_activities([{}, {}])
+        assert sent == [{}, {}]
+
+    def test_span_activity_names_match_the_tracing_activities(self) -> None:
+        assert interceptor._START_SPAN == TracingActivityName.START_SPAN.value
+        assert interceptor._END_SPAN == TracingActivityName.END_SPAN.value
 
     async def _signal(
         self, task_metadata: Any, memo: dict[str, Any], replaying_old_history: bool = False, as_dict: bool = False
